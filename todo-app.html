@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Todo List</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .todo-item {
+            transition: all 0.3s ease;
+        }
+        .completed {
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen p-4">
+    <div class="max-w-md mx-auto bg-white rounded-lg shadow-lg p-6">
+        <h1 class="text-3xl font-bold text-center text-gray-800 mb-6">📝 Todo List</h1>
+        
+        <!-- Add Todo Form -->
+        <form id="todoForm" class="mb-6">
+            <div class="flex gap-2">
+                <input 
+                    type="text" 
+                    id="todoInput" 
+                    placeholder="Add a new task..." 
+                    class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required
+                >
+                <button 
+                    type="submit" 
+                    class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                    Add
+                </button>
+            </div>
+        </form>
+
+        <!-- Todo List -->
+        <div id="todoList" class="space-y-2">
+            <!-- Todo items will be added here -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="text-center text-gray-500 py-8">
+            No tasks yet. Add one above!
+        </div>
+
+        <!-- Stats -->
+        <div class="mt-6 pt-4 border-t border-gray-200">
+            <div class="flex justify-between text-sm text-gray-600">
+                <span>Total: <span id="totalCount">0</span></span>
+                <span>Completed: <span id="completedCount">0</span></span>
+                <button onclick="clearCompleted()" class="text-red-600 hover:text-red-700">Clear Completed</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let todos = JSON.parse(localStorage.getItem('todos') || '[]');
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            renderTodos();
+            updateStats();
+        });
+
+        // Form submission
+        document.getElementById('todoForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const input = document.getElementById('todoInput');
+            const text = input.value.trim();
+            
+            if (text) {
+                addTodo(text);
+                input.value = '';
+                input.focus();
+            }
+        });
+
+        function addTodo(text) {
+            const todo = {
+                id: Date.now(),
+                text: text,
+                completed: false
+            };
+            todos.push(todo);
+            saveTodos();
+            renderTodos();
+            updateStats();
+        }
+
+        function toggleTodo(id) {
+            todos = todos.map(todo => 
+                todo.id === id ? { ...todo, completed: !todo.completed } : todo
+            );
+            saveTodos();
+            renderTodos();
+            updateStats();
+        }
+
+        function deleteTodo(id) {
+            todos = todos.filter(todo => todo.id !== id);
+            saveTodos();
+            renderTodos();
+            updateStats();
+        }
+
+        function clearCompleted() {
+            todos = todos.filter(todo => !todo.completed);
+            saveTodos();
+            renderTodos();
+            updateStats();
+        }
+
+        function renderTodos() {
+            const todoList = document.getElementById('todoList');
+            const emptyState = document.getElementById('emptyState');
+            
+            if (todos.length === 0) {
+                todoList.innerHTML = '';
+                emptyState.style.display = 'block';
+            } else {
+                emptyState.style.display = 'none';
+                todoList.innerHTML = todos.map(todo => `
+                    <div class="todo-item flex items-center gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100">
+                        <button 
+                            onclick="toggleTodo(${todo.id})" 
+                            class="w-5 h-5 rounded-full border-2 flex items-center justify-center ${todo.completed ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300 hover:border-green-400'}"
+                        >
+                            ${todo.completed ? '✓' : ''}
+                        </button>
+                        <span class="flex-1 ${todo.completed ? 'completed' : ''}">${todo.text}</span>
+                        <button 
+                            onclick="deleteTodo(${todo.id})" 
+                            class="text-red-500 hover:text-red-700 text-lg font-bold"
+                            title="Delete"
+                        >
+                            ×
+                        </button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function updateStats() {
+            const total = todos.length;
+            const completed = todos.filter(todo => todo.completed).length;
+            
+            document.getElementById('totalCount').textContent = total;
+            document.getElementById('completedCount').textContent = completed;
+        }
+
+        function saveTodos() {
+            localStorage.setItem('todos', JSON.stringify(todos));
+        }
+    </script>
+</body>
+</html> 
